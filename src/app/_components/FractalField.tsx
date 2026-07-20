@@ -343,7 +343,7 @@ export default function FractalField() {
   const pausedRef = useRef(false);
   const islandActiveRef = useRef(false);
   const [paused, setPaused] = useState(false);
-  const [hint, setHint] = useState("move slowly");
+  const [hint, setHint] = useState("move softly · the hidden opens");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -547,7 +547,7 @@ export default function FractalField() {
       const isStorm = agitation > 0.28;
       if (isStorm !== stormState) {
         stormState = isStorm;
-        setHint(isStorm ? "be still" : "move slowly");
+        setHint(isStorm ? "yield · form returns" : "move softly · the hidden opens");
       }
 
       if (!pausedRef.current || frame === 0) {
@@ -777,10 +777,13 @@ export default function FractalField() {
         </ul>
       </nav>
       <span className="signature">bnpndk</span>
-      <span className="motion-hint" aria-hidden="true">{hint}</span>
+      <div className="motion-hint" aria-hidden="true">
+        <span className="motion-instruction">scroll to zoom</span>
+        <span>{hint}</span>
+      </div>
       <div className="sr-only">
         <h1>bnpndk</h1>
-        <p>An interactive Mandelbrot field. Movement creates turbulence; stillness restores order.</p>
+        <p>An interactive Mandelbrot field. Scroll to zoom. Movement creates turbulence; stillness restores order.</p>
       </div>
       <button
         ref={toggleRef}
