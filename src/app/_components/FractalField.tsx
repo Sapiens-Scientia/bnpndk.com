@@ -89,7 +89,9 @@ void main() {
   float calm = 1.0 - smoothstep(calmRadius * 0.54, calmRadius, distanceToPointer);
   float islandRadius = mix(0.13, 0.19, uIslandEnergy);
   float islandCalm = 1.0 - smoothstep(islandRadius * 0.46, islandRadius, distanceToIsland);
-  calm = max(calm, islandCalm * mix(0.84, 1.0, uIslandEnergy));
+  float islandReveal = pow(clamp(1.0 - uAgitation, 0.0, 1.0), 2.35);
+  float islandProtection = mix(0.06, 1.0, islandReveal);
+  calm = max(calm, islandCalm * mix(0.84, 1.0, uIslandEnergy) * islandProtection);
 
   float turbulence = (1.0 - calm) * uAgitation;
   float pointerAngle = atan(delta.y, delta.x);
@@ -221,9 +223,19 @@ void main() {
   float islandCore = 1.0 - smoothstep(islandRadius * 0.26, islandRadius * 0.66, distanceToIsland);
   float islandEdge = exp(-abs(distanceToIsland - islandRadius * 0.67) * 86.0);
   float islandOrbit = exp(-abs(distanceToIsland - islandRadius) * 58.0);
-  color = mix(color, vec3(0.0004, 0.0012, 0.0028), islandCore * mix(0.74, 0.9, uIslandEnergy));
-  color += vec3(0.3, 0.78, 1.28) * islandEdge * (0.18 + uIslandEnergy * 0.38);
-  color += vec3(1.22, 0.5, 0.08) * islandOrbit * (0.08 + uIslandEnergy * 0.28);
+  float islandWave = 0.5 + 0.5 * sin(
+    (uv.y - uIsland.y) * uResolution.y * 0.23 +
+    uTime * 10.0 + uVelocity.x * 24.0
+  );
+  float islandFragment = smoothstep(0.64, 0.93, islandWave) * uAgitation;
+  float islandSignal = islandReveal + islandFragment * 0.16;
+  color = mix(
+    color,
+    vec3(0.0004, 0.0012, 0.0028),
+    islandCore * mix(0.74, 0.9, uIslandEnergy) * islandReveal
+  );
+  color += vec3(0.3, 0.78, 1.28) * islandEdge * (0.18 + uIslandEnergy * 0.38) * islandSignal;
+  color += vec3(1.22, 0.5, 0.08) * islandOrbit * (0.08 + uIslandEnergy * 0.28) * islandSignal;
 
   if (uHasHistory > 0.5) {
     vec2 flow = 0.0058 * uAgitation * vec2(
@@ -323,6 +335,10 @@ export default function FractalField() {
   const experienceRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const islandRef = useRef<HTMLAnchorElement>(null);
+  const islandSurfaceRef = useRef<HTMLSpanElement>(null);
+  const islandNameRef = useRef<HTMLSpanElement>(null);
+  const islandCyanRef = useRef<HTMLSpanElement>(null);
+  const islandOrangeRef = useRef<HTMLSpanElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const pausedRef = useRef(false);
   const islandActiveRef = useRef(false);
@@ -494,6 +510,39 @@ export default function FractalField() {
       centerX = anchorCX - anchorQX * scale;
       centerY = anchorCY - anchorQY * scale;
       islandEnergy += ((islandActiveRef.current ? 1 : 0) - islandEnergy) * (1 - Math.exp(-dt * 8));
+
+      const islandElement = islandRef.current;
+      if (islandElement) {
+        const disruption = reducedMotion ? 0 : agitation;
+        const waveX = (velocityX * 16 + Math.sin(elapsed * 13) * 3.5) * disruption;
+        const waveY = (velocityY * 12 + Math.cos(elapsed * 11) * 2.4) * disruption;
+        const skew = (velocityX * 15 + Math.sin(elapsed * 9) * 4) * disruption;
+        const echoStrength = disruption * (1 - disruption * 0.7) * 0.9;
+        const blur = disruption * 3.6;
+        const opacity = Math.max(0.035, 1 - disruption * 0.96);
+        const echoX = waveX * -1.8;
+        const echoY = waveY * 1.6;
+
+        islandElement.style.transform = [
+          `translate3d(${waveX.toFixed(2)}px, ${waveY.toFixed(2)}px, 0)`,
+          `skewX(${skew.toFixed(2)}deg)`,
+          `scale(${(1 + disruption * 0.16).toFixed(3)}, ${(1 - disruption * 0.09).toFixed(3)})`,
+        ].join(" ");
+        if (islandSurfaceRef.current) {
+          islandSurfaceRef.current.style.filter = `blur(${blur.toFixed(2)}px) opacity(${opacity.toFixed(3)})`;
+        }
+        if (islandNameRef.current) {
+          islandNameRef.current.style.filter = `blur(${(blur * 0.72).toFixed(2)}px) opacity(${opacity.toFixed(3)})`;
+        }
+        if (islandCyanRef.current) {
+          islandCyanRef.current.style.opacity = echoStrength.toFixed(3);
+          islandCyanRef.current.style.transform = `translate(${echoX.toFixed(2)}px, ${echoY.toFixed(2)}px)`;
+        }
+        if (islandOrangeRef.current) {
+          islandOrangeRef.current.style.opacity = echoStrength.toFixed(3);
+          islandOrangeRef.current.style.transform = `translate(${(echoX * -0.72).toFixed(2)}px, ${(echoY * -0.88).toFixed(2)}px)`;
+        }
+      }
 
       const isStorm = agitation > 0.28;
       if (isStorm !== stormState) {
@@ -712,7 +761,14 @@ export default function FractalField() {
               onFocus={() => { islandActiveRef.current = true; }}
               onBlur={() => { islandActiveRef.current = false; }}
             >
-              <span className="link-island-name">sapiens<br />scientia</span>
+              <span ref={islandSurfaceRef} className="link-island-surface" aria-hidden="true" />
+              <span ref={islandCyanRef} className="link-island-echo link-island-echo-cyan" aria-hidden="true">
+                sapiens<br />scientia
+              </span>
+              <span ref={islandOrangeRef} className="link-island-echo link-island-echo-orange" aria-hidden="true">
+                sapiens<br />scientia
+              </span>
+              <span ref={islandNameRef} className="link-island-name">sapiens<br />scientia</span>
               <span id="sapiens-description" className="sr-only">
                 A living atlas of human knowledge. Opens in a new tab.
               </span>

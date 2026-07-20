@@ -99,43 +99,55 @@ a {
   width: 100%;
   height: 100%;
   place-items: center;
-  border: 1px solid rgba(184, 232, 255, .38);
+  border: 0;
   border-radius: 50%;
   color: rgba(248, 251, 255, .92);
   text-decoration: none;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  transform: none;
+  transition: scale .55s cubic-bezier(.2, .9, .2, 1);
+}
+
+.link-island-surface {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgba(184, 232, 255, .38);
   background: radial-gradient(circle, rgba(0, 2, 8, .94) 0 49%, rgba(1, 10, 22, .78) 65%, rgba(10, 48, 80, .16) 78%, transparent 79%);
   box-shadow:
     inset 0 0 28px rgba(66, 195, 255, .1),
     0 0 26px rgba(72, 180, 255, .09);
   backdrop-filter: blur(2px) saturate(1.15);
-  pointer-events: auto;
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: border-color .35s ease, box-shadow .55s ease, transform .55s cubic-bezier(.2, .9, .2, 1);
+  filter: none;
+  pointer-events: none;
 }
 
-.link-island::before,
-.link-island::after {
+.link-island-surface::before,
+.link-island-surface::after {
   position: absolute;
   content: "";
   border-radius: inherit;
   pointer-events: none;
 }
 
-.link-island::before {
+.link-island-surface::before {
   inset: -14%;
   border: 1px solid rgba(74, 202, 255, .19);
   box-shadow: 0 0 18px rgba(255, 121, 25, .08);
   animation: island-breathe 8s ease-in-out infinite;
 }
 
-.link-island::after {
+.link-island-surface::after {
   inset: 13%;
   border: 1px solid rgba(255, 184, 84, .12);
   box-shadow: inset 0 0 18px rgba(70, 196, 255, .08);
 }
 
-.link-island-name {
+.link-island-name,
+.link-island-echo {
   position: relative;
   z-index: 1;
   font-size: clamp(7px, .62vw, 9px);
@@ -143,22 +155,57 @@ a {
   letter-spacing: .17em;
   text-align: center;
   text-transform: lowercase;
+}
+
+.link-island-name {
+  filter: none;
   text-shadow: 0 0 13px rgba(150, 226, 255, .45);
+}
+
+.link-island-echo {
+  position: absolute;
+  opacity: 0;
+  mask-image: repeating-linear-gradient(0deg, #000 0 2px, transparent 2px 5px);
+  pointer-events: none;
+}
+
+.link-island-echo-cyan {
+  color: #55e7ff;
+  transform: none;
+}
+
+.link-island-echo-orange {
+  color: #ff7b1a;
+  transform: none;
 }
 
 .link-island:hover,
 .link-island:focus-visible {
+  scale: 1.08;
+}
+
+.link-island:hover .link-island-surface,
+.link-island:focus-visible .link-island-surface {
   border-color: rgba(224, 246, 255, .86);
   box-shadow:
     inset 0 0 34px rgba(78, 208, 255, .2),
     0 0 42px rgba(84, 198, 255, .2),
     0 0 80px rgba(255, 119, 25, .08);
-  transform: scale(1.08);
 }
 
 .link-island:focus-visible {
+  transform: none !important;
   outline: 2px solid var(--focus);
   outline-offset: 7px;
+}
+
+.link-island:focus-visible .link-island-surface,
+.link-island:focus-visible .link-island-name {
+  filter: none !important;
+}
+
+.link-island:focus-visible .link-island-echo {
+  opacity: 0 !important;
 }
 
 .signature,
@@ -266,7 +313,7 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .link-island,
-  .link-island::before {
+  .link-island-surface::before {
     animation: none;
     transition: none;
   }
