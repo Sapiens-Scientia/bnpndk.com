@@ -99,6 +99,12 @@ a {
   width: clamp(80px, 7.2vw, 104px);
 }
 
+.link-island-slot-life {
+  top: 72%;
+  left: 79%;
+  width: clamp(82px, 7.5vw, 108px);
+}
+
 .link-island {
   position: relative;
   display: grid;
@@ -168,6 +174,23 @@ a {
 
 .link-island-spaceship .link-island-name {
   text-shadow: 0 0 13px rgba(255, 177, 112, .42);
+}
+
+.link-island-life .link-island-surface {
+  border-color: rgba(158, 255, 204, .35);
+  background: radial-gradient(circle, rgba(0, 6, 7, .95) 0 49%, rgba(2, 21, 17, .76) 65%, rgba(7, 82, 54, .14) 78%, transparent 79%);
+  box-shadow:
+    inset 0 0 28px rgba(77, 255, 184, .08),
+    0 0 26px rgba(78, 210, 255, .08);
+}
+
+.link-island-life .link-island-surface::before {
+  border-color: rgba(80, 255, 188, .18);
+  animation-duration: 9.25s;
+}
+
+.link-island-life .link-island-name {
+  text-shadow: 0 0 13px rgba(121, 255, 198, .4);
 }
 
 .link-island-name,
@@ -338,6 +361,12 @@ a {
     top: 21%;
     left: 20%;
     width: 74px;
+  }
+
+  .link-island-slot-life {
+    top: 74%;
+    left: 78%;
+    width: 76px;
   }
 
   .signature,

@@ -25,11 +25,13 @@ uniform vec2 uPointer;
 uniform vec2 uCenter;
 uniform vec2 uIsland;
 uniform vec2 uIsland2;
+uniform vec2 uIsland3;
 uniform float uTime;
 uniform float uAgitation;
 uniform vec2 uVelocity;
 uniform float uIslandEnergy;
 uniform float uIslandEnergy2;
+uniform float uIslandEnergy3;
 uniform float uPulse;
 uniform float uScale;
 uniform float uIterations;
@@ -84,21 +86,26 @@ void main() {
   vec2 m = (2.0 * (uPointer * uResolution) - uResolution) / uResolution.y;
   vec2 islandPoint = (2.0 * (uIsland * uResolution) - uResolution) / uResolution.y;
   vec2 islandPoint2 = (2.0 * (uIsland2 * uResolution) - uResolution) / uResolution.y;
+  vec2 islandPoint3 = (2.0 * (uIsland3 * uResolution) - uResolution) / uResolution.y;
 
   vec2 delta = p - m;
   float distanceToPointer = length(delta);
   float distanceToIsland = length(p - islandPoint);
   float distanceToIsland2 = length(p - islandPoint2);
+  float distanceToIsland3 = length(p - islandPoint3);
   float calmRadius = mix(0.46, 0.19, uAgitation);
   float calm = 1.0 - smoothstep(calmRadius * 0.54, calmRadius, distanceToPointer);
   float islandRadius = mix(0.13, 0.19, uIslandEnergy);
   float islandRadius2 = mix(0.115, 0.175, uIslandEnergy2);
+  float islandRadius3 = mix(0.12, 0.18, uIslandEnergy3);
   float islandCalm = 1.0 - smoothstep(islandRadius * 0.46, islandRadius, distanceToIsland);
   float islandCalm2 = 1.0 - smoothstep(islandRadius2 * 0.46, islandRadius2, distanceToIsland2);
+  float islandCalm3 = 1.0 - smoothstep(islandRadius3 * 0.46, islandRadius3, distanceToIsland3);
   float islandReveal = pow(clamp(1.0 - uAgitation, 0.0, 1.0), 2.35);
   float islandProtection = mix(0.06, 1.0, islandReveal);
   calm = max(calm, islandCalm * mix(0.84, 1.0, uIslandEnergy) * islandProtection);
   calm = max(calm, islandCalm2 * mix(0.82, 1.0, uIslandEnergy2) * islandProtection);
+  calm = max(calm, islandCalm3 * mix(0.83, 1.0, uIslandEnergy3) * islandProtection);
 
   float turbulence = (1.0 - calm) * uAgitation;
   float pointerAngle = atan(delta.y, delta.x);
@@ -368,10 +375,16 @@ export default function FractalField() {
   const spaceshipNameRef = useRef<HTMLSpanElement>(null);
   const spaceshipCyanRef = useRef<HTMLSpanElement>(null);
   const spaceshipOrangeRef = useRef<HTMLSpanElement>(null);
+  const lifeRef = useRef<HTMLAnchorElement>(null);
+  const lifeSurfaceRef = useRef<HTMLSpanElement>(null);
+  const lifeNameRef = useRef<HTMLSpanElement>(null);
+  const lifeCyanRef = useRef<HTMLSpanElement>(null);
+  const lifeOrangeRef = useRef<HTMLSpanElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const pausedRef = useRef(false);
   const islandActiveRef = useRef(false);
   const spaceshipActiveRef = useRef(false);
+  const lifeActiveRef = useRef(false);
   const [paused, setPaused] = useState(false);
   const [hint, setHint] = useState("move softly · the hidden opens");
 
@@ -436,8 +449,11 @@ export default function FractalField() {
     let islandY = 0.44;
     let island2X = 0.24;
     let island2Y = 0.68;
+    let island3X = 0.79;
+    let island3Y = 0.28;
     let islandEnergy = 0;
     let islandEnergy2 = 0;
+    let islandEnergy3 = 0;
     let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const uniforms: Record<string, WebGLUniformLocation | null> = {};
@@ -492,11 +508,13 @@ export default function FractalField() {
         "uCenter",
         "uIsland",
         "uIsland2",
+        "uIsland3",
         "uTime",
         "uAgitation",
         "uVelocity",
         "uIslandEnergy",
         "uIslandEnergy2",
+        "uIslandEnergy3",
         "uPulse",
         "uScale",
         "uIterations",
@@ -589,6 +607,7 @@ export default function FractalField() {
       centerY = anchorCY - anchorQY * scale;
       islandEnergy += ((islandActiveRef.current ? 1 : 0) - islandEnergy) * (1 - Math.exp(-dt * 8));
       islandEnergy2 += ((spaceshipActiveRef.current ? 1 : 0) - islandEnergy2) * (1 - Math.exp(-dt * 8));
+      islandEnergy3 += ((lifeActiveRef.current ? 1 : 0) - islandEnergy3) * (1 - Math.exp(-dt * 8));
 
       disruptIsland(
         islandRef.current,
@@ -609,6 +628,16 @@ export default function FractalField() {
         elapsed,
         2.3,
         -0.82,
+      );
+      disruptIsland(
+        lifeRef.current,
+        lifeSurfaceRef.current,
+        lifeNameRef.current,
+        lifeCyanRef.current,
+        lifeOrangeRef.current,
+        elapsed,
+        4.7,
+        0.72,
       );
 
       const isStorm = agitation > 0.28;
@@ -635,11 +664,13 @@ export default function FractalField() {
         gl.uniform2f(uniforms.uCenter, centerX, centerY);
         gl.uniform2f(uniforms.uIsland, islandX, islandY);
         gl.uniform2f(uniforms.uIsland2, island2X, island2Y);
+        gl.uniform2f(uniforms.uIsland3, island3X, island3Y);
         gl.uniform1f(uniforms.uTime, frozenTime);
         gl.uniform1f(uniforms.uAgitation, agitation);
         gl.uniform2f(uniforms.uVelocity, velocityX, -velocityY);
         gl.uniform1f(uniforms.uIslandEnergy, islandEnergy);
         gl.uniform1f(uniforms.uIslandEnergy2, islandEnergy2);
+        gl.uniform1f(uniforms.uIslandEnergy3, islandEnergy3);
         gl.uniform1f(uniforms.uPulse, pulse);
         gl.uniform1f(uniforms.uScale, scale);
         const zoomDepth = Math.max(0, Math.log2(BASE_SCALE / scale));
@@ -783,6 +814,12 @@ export default function FractalField() {
         island2X = (rect2.left + rect2.width / 2) / window.innerWidth;
         island2Y = 1 - (rect2.top + rect2.height / 2) / window.innerHeight;
       }
+
+      const rect3 = lifeRef.current?.getBoundingClientRect();
+      if (rect3) {
+        island3X = (rect3.left + rect3.width / 2) / window.innerWidth;
+        island3Y = 1 - (rect3.top + rect3.height / 2) / window.innerHeight;
+      }
     };
     updateIslandPosition();
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -873,6 +910,32 @@ export default function FractalField() {
               <span ref={spaceshipNameRef} className="link-island-name">spaceship<br />earth</span>
               <span id="spaceship-description" className="sr-only">
                 Spaceship Earth. Opens in a new tab.
+              </span>
+            </a>
+          </li>
+          <li className="link-island-slot link-island-slot-life">
+            <a
+              ref={lifeRef}
+              className="link-island link-island-life"
+              href="https://how-life-works.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-describedby="life-description"
+              onPointerEnter={() => { lifeActiveRef.current = true; }}
+              onPointerLeave={() => { lifeActiveRef.current = false; }}
+              onFocus={() => { lifeActiveRef.current = true; }}
+              onBlur={() => { lifeActiveRef.current = false; }}
+            >
+              <span ref={lifeSurfaceRef} className="link-island-surface" aria-hidden="true" />
+              <span ref={lifeCyanRef} className="link-island-echo link-island-echo-cyan" aria-hidden="true">
+                how life<br />works
+              </span>
+              <span ref={lifeOrangeRef} className="link-island-echo link-island-echo-orange" aria-hidden="true">
+                how life<br />works
+              </span>
+              <span ref={lifeNameRef} className="link-island-name">how life<br />works</span>
+              <span id="life-description" className="sr-only">
+                How Life Works. Opens in a new tab.
               </span>
             </a>
           </li>
