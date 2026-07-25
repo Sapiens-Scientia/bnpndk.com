@@ -455,6 +455,9 @@ export default function FractalField() {
     let islandEnergy2 = 0;
     let islandEnergy3 = 0;
     let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const activeTouches = new Map<number, { x: number; y: number }>();
+    let pinchStartDistance = 0;
+    let pinchStartScale = BASE_SCALE;
 
     const uniforms: Record<string, WebGLUniformLocation | null> = {};
 
@@ -764,6 +767,65 @@ export default function FractalField() {
       agitationKick = Math.max(agitationKick, Math.min(0.58, Math.abs(delta) * 0.0012));
     };
 
+    const beginPinch = () => {
+      const [first, second] = Array.from(activeTouches.values());
+      if (!first || !second) return;
+
+      const rect = experience.getBoundingClientRect();
+      const midpointX = (first.x + second.x) / 2 - rect.left;
+      const midpointY = (first.y + second.y) / 2 - rect.top;
+
+      pinchStartDistance = Math.hypot(second.x - first.x, second.y - first.y);
+      pinchStartScale = scale;
+      targetScale = scale;
+      anchorQX = (2 * midpointX - rect.width) / rect.height;
+      anchorQY = (rect.height - 2 * midpointY) / rect.height;
+      anchorCX = centerX + anchorQX * scale;
+      anchorCY = centerY + anchorQY * scale;
+    };
+
+    const onTouchPointerDown = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") return;
+
+      activeTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (activeTouches.size === 2) beginPinch();
+    };
+
+    const onTouchPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== "touch" || !activeTouches.has(event.pointerId)) return;
+
+      activeTouches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (activeTouches.size < 2 || pinchStartDistance <= 0) return;
+
+      event.preventDefault();
+      const [first, second] = Array.from(activeTouches.values());
+      const distance = Math.hypot(second.x - first.x, second.y - first.y);
+      const rect = experience.getBoundingClientRect();
+      const midpointX = (first.x + second.x) / 2 - rect.left;
+      const midpointY = (first.y + second.y) / 2 - rect.top;
+
+      anchorQX = (2 * midpointX - rect.width) / rect.height;
+      anchorQY = (rect.height - 2 * midpointY) / rect.height;
+      targetScale = Math.min(
+        MAX_SCALE,
+        Math.max(minScale, pinchStartScale * pinchStartDistance / Math.max(distance, 1)),
+      );
+      targetX = Math.min(1, Math.max(0, midpointX / rect.width));
+      targetY = Math.min(1, Math.max(0, midpointY / rect.height));
+      pointerX = targetX;
+      pointerY = targetY;
+      hasPointer = true;
+      agitationKick = Math.max(agitationKick, 0.18);
+    };
+
+    const onTouchPointerEnd = (event: PointerEvent) => {
+      if (event.pointerType !== "touch") return;
+
+      activeTouches.delete(event.pointerId);
+      pinchStartDistance = 0;
+      if (activeTouches.size >= 2) beginPinch();
+    };
+
     const onVisibilityChange = () => {
       visible = document.visibilityState === "visible";
       if (visible) {
@@ -824,6 +886,10 @@ export default function FractalField() {
     updateIslandPosition();
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    experience.addEventListener("pointerdown", onTouchPointerDown, { passive: true });
+    window.addEventListener("pointermove", onTouchPointerMove, { passive: false });
+    window.addEventListener("pointerup", onTouchPointerEnd, { passive: true });
+    window.addEventListener("pointercancel", onTouchPointerEnd, { passive: true });
     experience.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("resize", updateIslandPosition);
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -837,6 +903,10 @@ export default function FractalField() {
       observer.disconnect();
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDown);
+      experience.removeEventListener("pointerdown", onTouchPointerDown);
+      window.removeEventListener("pointermove", onTouchPointerMove);
+      window.removeEventListener("pointerup", onTouchPointerEnd);
+      window.removeEventListener("pointercancel", onTouchPointerEnd);
       experience.removeEventListener("wheel", onWheel);
       window.removeEventListener("resize", updateIslandPosition);
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -943,12 +1013,12 @@ export default function FractalField() {
       </nav>
       <span className="signature">bnpndk</span>
       <div className="motion-hint" aria-hidden="true">
-        <span className="motion-instruction">scroll to zoom</span>
+        <span className="motion-instruction">scroll or pinch to zoom</span>
         <span>{hint}</span>
       </div>
       <div className="sr-only">
         <h1>bnpndk</h1>
-        <p>An interactive Mandelbrot field. Scroll to zoom. Movement creates turbulence; stillness restores order.</p>
+        <p>An interactive Mandelbrot field. Scroll or pinch to zoom. Movement creates turbulence; stillness restores order.</p>
       </div>
       <button
         ref={toggleRef}

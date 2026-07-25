@@ -42,6 +42,7 @@ a {
   height: 100dvh;
   overflow: hidden;
   isolation: isolate;
+  touch-action: none;
   background:
     radial-gradient(circle at 68% 42%, rgba(19, 67, 255, .34), transparent 17%),
     radial-gradient(circle at 43% 57%, rgba(255, 82, 0, .22), transparent 11%),
